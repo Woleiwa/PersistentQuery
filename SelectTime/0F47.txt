@@ -1,0 +1,12 @@
+Bytes: 1 , BitLength: 8 , Time: 319 ms
+Bytes: 2 , BitLength: 16 , Time: 323 ms
+Bytes: 3 , BitLength: 24 , Time: 325 ms
+Bytes: 4 , BitLength: 32 , Time: 327 ms
+Bytes: 5 , BitLength: 40 , Time: 332 ms
+Bytes: 6 , BitLength: 48 , Time: 333 ms
+Bytes: 7 , BitLength: 56 , Time: 338 ms
+Bytes: 8 , BitLength: 64 , Time: 342 ms
+Bytes: 9 , BitLength: 72 , Time: 345 ms
+Bytes: 10 , BitLength: 80 , Time: 347 ms
+Bytes: 11 , BitLength: 88 , Time: 348 ms
+Bytes: 12 , BitLength: 96 , Time: 353 ms
