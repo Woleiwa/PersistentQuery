@@ -151,7 +151,7 @@ public class ReaderOperation {
         reader.setRFAttenuation(atten);
         reader.setAcqG2Mask(1, 32, 0, "");
         reader.setAcqG2MaskAction("B-");
-        reader.g2Wake(2);
+        reader.g2Wake(4);
     }
 
     public void assertSL(int atten, String mask, int bank, int bitPointer, int bitLength) throws AlienReaderException {

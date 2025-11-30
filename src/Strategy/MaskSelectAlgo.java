@@ -35,6 +35,18 @@ public class MaskSelectAlgo {
         public String toString() {
             return "Mask(" + start + ", " + length + ", " + pattern + ")";
         }
+
+        public int getStart() {
+            return start;
+        }
+
+        public int getLength() {
+            return length;
+        }
+
+        public String getPattern() {
+            return bitToHexSpaced(padTo8Bits(pattern));
+        }
     }
     /** -----------------------------
      *  EPC hex → 96-bit binary
@@ -133,6 +145,123 @@ public class MaskSelectAlgo {
 
         return new Result(selectedMasks, covered);
     }
+
+    /** -----------------------------
+     *  贪心选掩码覆盖 m 个标签（禁止 mask 覆盖 forbidden 标签）
+     * ------------------------------ */
+    public static Result greedySelectMasksWithForbidden(
+            List<String> bins, int m, int maxMaskLen, Set<Integer> forbidden) {
+
+        Map<Mask, Set<Integer>> maskToTags = buildMaskIndex(bins, maxMaskLen);
+
+        List<Mask> selectedMasks = new ArrayList<>();
+        Set<Integer> covered = new HashSet<>();
+
+        while (covered.size() < m) {
+            Mask bestMask = null;
+            int bestGain = 0;
+            int need = m - covered.size();
+
+            for (Map.Entry<Mask, Set<Integer>> entry : maskToTags.entrySet()) {
+                Mask mask = entry.getKey();
+                Set<Integer> tags = entry.getValue();
+
+                // ---------- ★ 核心修复：mask 不得覆盖 forbidden ----------
+                boolean touchesForbidden = false;
+                for (Integer t : tags) {
+                    if (forbidden.contains(t)) {
+                        touchesForbidden = true;
+                        break;
+                    }
+                }
+                if (touchesForbidden) continue;
+                // ---------------------------------------------------------
+
+                int gain = 0;
+                for (Integer t : tags) {
+                    if (!covered.contains(t)) {
+                        gain++;
+                    }
+                }
+
+                if (gain > 0 && gain <= need && gain > bestGain) {
+                    bestGain = gain;
+                    bestMask = mask;
+                }
+            }
+
+            // 第二轮放宽 gain<=need 的条件
+            if (bestMask == null) {
+                for (Map.Entry<Mask, Set<Integer>> entry : maskToTags.entrySet()) {
+                    Mask mask = entry.getKey();
+                    Set<Integer> tags = entry.getValue();
+
+                    // ★ 仍然不能覆盖 forbidden
+                    boolean touchesForbidden = false;
+                    for (Integer t : tags) {
+                        if (forbidden.contains(t)) {
+                            touchesForbidden = true;
+                            break;
+                        }
+                    }
+                    if (touchesForbidden) continue;
+
+                    int gain = 0;
+                    for (Integer t : tags) {
+                        if (!covered.contains(t)) {
+                            gain++;
+                        }
+                    }
+
+                    if (gain > bestGain) {
+                        bestGain = gain;
+                        bestMask = mask;
+                    }
+                }
+            }
+
+            if (bestMask == null) break;
+
+            selectedMasks.add(bestMask);
+
+            for (Integer t : maskToTags.get(bestMask)) {
+                if (!forbidden.contains(t)) {
+                    covered.add(t);
+                }
+            }
+        }
+
+        return new Result(selectedMasks, covered);
+    }
+
+
+    public static List<Result> generateDisjointBlocks(
+            List<String> bins, int l, int m, int maxMaskLen) {
+
+        List<Result> blocks = new ArrayList<>();
+
+        // 被分配出去的标签
+        Set<Integer> forbidden = new HashSet<>();
+
+        for (int i = 0; i < l; i++) {
+
+            Result rst = greedySelectMasksWithForbidden(bins, m, maxMaskLen, forbidden);
+
+            if (rst.covered.size() < m) {
+                System.out.println("无法构造第 " + (i+1) + " 个 block：不足 m 个标签可选");
+                break;
+            }
+
+            // 加入结果
+            blocks.add(rst);
+
+            // 不允许下一个 block 再选这些标签
+            forbidden.addAll(rst.covered);
+        }
+
+        return blocks;
+    }
+
 
     /** 结果封装 */
     public static class Result {
