@@ -4,7 +4,6 @@ import java.util.*;
 
 public class MaskSelectAlgo {
 
-    /** 掩码对象 */
     public static class Mask {
         int start;
         int length;
@@ -48,9 +47,7 @@ public class MaskSelectAlgo {
             return bitToHexSpaced(padTo8Bits(pattern));
         }
     }
-    /** -----------------------------
-     *  EPC hex → 96-bit binary
-     * ------------------------------ */
+
     public static String hexToBin96(String hex) {
         hex = hex.trim().replace(" ", "").toUpperCase();
         if (hex.length() != 24)
@@ -65,9 +62,6 @@ public class MaskSelectAlgo {
         return highBin + lowBin;  // 总 96 bit
     }
 
-    /** -----------------------------
-     *  构建 mask → 覆盖标签集合
-     * ------------------------------ */
     public static Map<Mask, Set<Integer>> buildMaskIndex(List<String> bins, int maxMaskLen) {
         Map<Mask, Set<Integer>> maskToTags = new HashMap<>();
         int n = bins.size();
@@ -90,9 +84,6 @@ public class MaskSelectAlgo {
         return maskToTags;
     }
 
-    /** -----------------------------
-     *  贪心选掩码覆盖 m 个标签
-     * ------------------------------ */
     public static Result greedySelectMasks(List<String> bins, int m, int maxMaskLen) {
 
         Map<Mask, Set<Integer>> maskToTags = buildMaskIndex(bins, maxMaskLen);
@@ -146,9 +137,6 @@ public class MaskSelectAlgo {
         return new Result(selectedMasks, covered);
     }
 
-    /** -----------------------------
-     *  贪心选掩码覆盖 m 个标签（禁止 mask 覆盖 forbidden 标签）
-     * ------------------------------ */
     public static Result greedySelectMasksWithForbidden(
             List<String> bins, int m, int maxMaskLen, Set<Integer> forbidden) {
 
@@ -262,8 +250,53 @@ public class MaskSelectAlgo {
         return blocks;
     }
 
+    public static List<List<Result>> generateBIBDBlocks(List<String> bins, int N, int K, int m, int maxMaskLen) {
+        List<List<Result>> blocks = new ArrayList<>();
+        List<Result> packages = new ArrayList<>();
+        ParameterHandle parameterHandle = new ParameterHandle(N, K, m);
+        int p = parameterHandle.getp();
+        int q = parameterHandle.getq();
+        int j = parameterHandle.getj();
+        packages = generateDisjointBlocks(bins, p, q, maxMaskLen);
+        int pkgPerBlock = m / q;
 
-    /** 结果封装 */
+        // 4. block 组数 l 直接取 N（每个 block 会被读取 N/l = 1 次）
+        int l = parameterHandle.getl();
+
+        // 5. 开始构造 BIBD blocks
+        for (int i = 0; i < l; i++) blocks.add(new ArrayList<>());
+
+        // 1. 为每个 package 生成它的出现 block 列表（均匀分布）
+        for (int k = 0; k < p; k++) {
+            for (int t = 0; t < j; t++) {
+                int pos = (t * l + k) / j;  // 均匀分布核心公式
+                pos %= l;
+
+                blocks.get(pos).add(packages.get(k));
+            }
+        }
+
+        // 2. 如果某个 block 包含的 package 与 pkgPerBlock 不一致
+        //    我们需要在多个 block 间平衡它（很简单）
+        for (int b = 0; b < l; b++) {
+            List<Result> blk = blocks.get(b);
+
+            if (blk.size() > pkgPerBlock) {
+                // 多了就随便删掉多余的
+                while (blk.size() > pkgPerBlock) blk.remove(blk.size() - 1);
+            } else {
+                // 少了就从其它 block 借（保证不会冲突）
+                for (int k = 0; k < p && blk.size() < pkgPerBlock; k++) {
+                    Result r = packages.get(k);
+                    if (!blk.contains(r)) blk.add(r);
+                }
+            }
+        }
+
+        return blocks;
+    }
+
+
     public static class Result {
         public List<Mask> masks;
         public Set<Integer> covered;
@@ -274,14 +307,9 @@ public class MaskSelectAlgo {
         }
     }
 
-
-    /* ----------------------------------------------------
-     *  下面是你要的：mask.bit → padded → hex → space
-     * ---------------------------------------------------- */
-
     public static String padTo8Bits(String bitStr) {
         int L = bitStr.length();
-        int paddedLen = ((L + 7) / 8) * 8;  // 向上取整到 8 的倍数
+        int paddedLen = ((L + 7) / 8) * 8;
         return String.format("%-" + paddedLen + "s", bitStr).replace(' ', '0');
     }
 
@@ -297,7 +325,6 @@ public class MaskSelectAlgo {
         return sb.toString();
     }
 
-    /** 将 mask 转成你要的格式 */
     public static String formatMask(Mask mask) {
         String padded = padTo8Bits(mask.pattern);
         String hex = bitToHexSpaced(padded);
@@ -308,8 +335,6 @@ public class MaskSelectAlgo {
         );
     }
 
-
-    // ------------------- 测试 ---------------------
     public static void main(String[] args) {
 
         ArrayList<String> hexEPCs = new ArrayList<>();

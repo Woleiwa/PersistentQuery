@@ -5,7 +5,7 @@ import com.alien.enterpriseRFID.reader.AlienReaderException;
 
 public class AlienUtil {
 
-    public static final String IP ="192.168.1.102";
+    public static final String IP ="192.168.1.101";
 
     public static AlienClass1Reader initReader(String ip) throws AlienReaderException {
         AlienClass1Reader reader = new AlienClass1Reader();

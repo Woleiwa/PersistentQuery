@@ -14,7 +14,7 @@ public class Test {
         } catch (AlienReaderException e) {
             throw new RuntimeException(e);
         }
-        ReaderOperation operation = new ReaderOperation(reader, "3", 100);
+        ReaderOperation operation = new ReaderOperation(reader, "3");
         operation.start();
         try {
             operation.negateSL(0);

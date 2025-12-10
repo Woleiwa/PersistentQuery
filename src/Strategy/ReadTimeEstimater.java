@@ -1,10 +1,10 @@
 package Strategy;
 
 public class ReadTimeEstimater {
-    static final private double Tau_s = 4.2;   // 空槽时间
-    static final private double Tau_e = 1.0;   // 成功槽时间
+    static final private double Tau_s = 4.2;   // 成功槽时间
+    static final private double Tau_e = 1.0;   // 空槽时间
     static final private double Tau_c = 1.2;   // 碰撞槽时间
-    static final private double Tau_M = 75;    // frame 固定开销（例如前导/应答/协议开销）
+    static final private double Tau_M = 50;    // frame 固定开销（例如前导/应答/协议开销）
 
     public static class TimeTableElement {
         public int Q;
@@ -63,7 +63,7 @@ public class ReadTimeEstimater {
         double coll = 1.0 - idle - succ;
         // 每个 slot 的平均时间，再乘以槽数，加上固定开销
         double perSlotAvg = idle * Tau_e + succ * Tau_s + coll * Tau_c;
-        double frameTime = Tau_M + S * perSlotAvg;
+        double frameTime = S * perSlotAvg  + Tau_M;
         return frameTime;
     }
 
@@ -159,7 +159,7 @@ public class ReadTimeEstimater {
         ReadTimeEstimater r = new ReadTimeEstimater(MAX);
 
         // 打印 1..30 个标签的估计
-        r.printTable(30);
+        r.printTable(60);
 
         // 查询单个例子
         int n = 100;

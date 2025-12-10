@@ -13,7 +13,7 @@ public class IntervalTag {
 
     ArrayList<Double> probability;
 
-    ArrayList<Integer> intervals;
+    ArrayList<Integer> intervals = new ArrayList<>();
 
     public IntervalTag(String epc) {
         this.epc = epc;
@@ -52,4 +52,7 @@ public class IntervalTag {
         this.probability = probability;
     }
 
+    public ArrayList<Integer> getIntervals() {
+        return intervals;
+    }
 }

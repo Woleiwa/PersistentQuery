@@ -23,12 +23,12 @@ public class SelectTimeTest {
             throw new RuntimeException(e);
         }
 
-        ReaderOperation operation = new ReaderOperation(reader, "3", 100);
+        ReaderOperation operation = new ReaderOperation(reader, "3");
         operation.start();
 
         Random rand = new Random();
 
-        try (FileWriter fw = new FileWriter("SelectTimingResult2.csv", false)) {
+        try (FileWriter fw = new FileWriter("SelectTimingResult3.csv", false)) {
 
             fw.write("bitLength,bitPointer,maskHex,maskBits,a,b,predMs,actualMs,diffMs,relative\n");
             System.out.println("bitLength,bitPointer,maskHex,maskBits,a,b,predMs,actualMs,diffMs,relative");
