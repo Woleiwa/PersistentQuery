@@ -18,6 +18,7 @@ public class ReaderOperation {
     private long endTime = 0;
     private TagCounter tagCounter = new TagCounter();
     final private int wakeNum = 1;
+    private ArrayList<Long> selectTime = new ArrayList<>();
 
     public ReaderOperation(AlienClass1Reader reader, String antenna) {
         this.reader = reader;
@@ -228,9 +229,26 @@ public class ReaderOperation {
         reader.setAcqG2SL("nSL");
         reader.setAcquireG2Session(0);
         reader.setRFAttenuation(atten);
-        reader.setAcqG2Mask(bank, bitPointer, bitLength, mask);
         reader.setAcqG2MaskAction("A-");
+        reader.setAcqG2Mask(bank, bitPointer, bitLength, mask);
         reader.g2Wake(wakeNum);
+    }
+
+    public void assertSLForBlock(int atten, List<MaskSelectAlgo.Result> block) throws AlienReaderException {
+        reader.setAcqG2SL("nSL");
+        reader.setAcquireG2Session(0);
+        reader.setRFAttenuation(atten);
+        reader.setAcqG2MaskAction("A-");
+        long start = System.currentTimeMillis();
+        for (MaskSelectAlgo.Result result : block) {
+            for (MaskSelectAlgo.Mask mask : result.masks) {
+                reader.setAcqG2Mask(1, mask.getStart() + 32, mask.getLength(), mask.getPattern());
+                reader.g2Wake(wakeNum);
+            }
+        }
+        long end = System.currentTimeMillis();
+        System.out.println("Selection Time:" + (end - start) + "\n");
+        this.selectTime.add(end - start);
     }
 
     public void saveToFile(String filePath, int N, int K, int m) {
@@ -267,6 +285,7 @@ public class ReaderOperation {
             int i = 0;
             for (List<MaskSelectAlgo.Result> block : blocks) {
                 blockWriter.write("Block: " + i + "\n");
+                blockWriter.write("Time: " + selectTime.get(i) + "\n");
                 int j = 0;
                 for (MaskSelectAlgo.Result result : block) {
                     blockWriter.write("MaskSelectAlgo.Result: " + j + "\n");

@@ -70,13 +70,7 @@ public class ReadAllTags {
         for (List<MaskSelectAlgo.Result> rst : results) {
             operation.negateSL(0);
             operation.setFlag2A(0, "", 1, 32, 0);
-            for (MaskSelectAlgo.Result pack : rst) {
-                System.out.println(pack.covered.size());
-                for (MaskSelectAlgo.Mask mask : pack.masks) {
-                    System.out.println(MaskSelectAlgo.formatMask(mask));
-                    operation.assertSL(0, mask.getPattern(),1, mask.getStart() + 32, mask.getLength());
-                }
-            }
+            operation.assertSLForBlock(0, rst);
             ReadTimeEstimater.TimeTableElement element = readTimeEstimater.estimate(m);
             System.out.println("Estimate time :" + element.totalTime);
 
@@ -84,8 +78,12 @@ public class ReadAllTags {
                 operation.intervalStart(interval);
                 tagCounter.refreshBeforeInterval();
                 long start = System.currentTimeMillis();
-                operation.setFlag2B(0, "", 1, 32, 0);
-                operation.readSLForTargetNumAndTimeAtInterval(0, "B", "B-", m, 2000, readTimeEstimater);
+                //operation.setFlag2B(0, "", 1, 32, 0);
+                String target = "A";
+                if(i % 2 == 1) {
+                    target = "B";
+                }
+                operation.readSLForTargetNumAndTimeAtInterval(0, target, "B-", m, 2000, readTimeEstimater);
                 long end = System.currentTimeMillis();
                 System.out.println("Pass time : " + (end - start));
                 operation.intervalEnd();
